@@ -27,6 +27,23 @@ export default function App() {
   const [sheet, setSheet] = useState(false);
   const [cari, setCari] = useState('');
   const [lihatPw, setLihatPw] = useState(false);
+  const [formJenis, setFormJenis] = useState<string | null>(null);
+const [pengajuan, setPengajuan] = useState<any[]>(() => JSON.parse(localStorage.getItem('zeetendance-pengajuan') || '[]'));
+const [form, setForm] = useState({mulai: '', selesai: '', alasan: '', nominal: ''});
+const simpanPengajuan = () => {
+  const item = {id: Date.now(), jenis: formJenis, ...form, status: 'Menunggu', nama: user?.nama || 'Rezi', tanggal: new Date().toLocaleDateString('id-ID')};
+  const next = [item, ...pengajuan];
+  setPengajuan(next);
+  localStorage.setItem('zeetendance-pengajuan', JSON.stringify(next));
+  setFormJenis(null);
+  setForm({mulai: '', selesai: '', alasan: '', nominal: ''});
+  alert('Pengajuan ' + formJenis + ' terkirim, menunggu persetujuan HR');
+};
+const putuskan = (id: number, status: string) => {
+  const next = pengajuan.map((x) => x.id === id ? {...x, status} : x);
+  setPengajuan(next);
+  localStorage.setItem('zeetendance-pengajuan', JSON.stringify(next));
+};
   const login = () => {
     const akun = AKUN.find((a) => a.email === email.trim().toLowerCase() && a.password === password);
     if (!akun) {setLoginError('Email atau password salah'); return;}
@@ -142,8 +159,9 @@ export default function App() {
             <div className="menuItem" key={label} onClick={() => {
               if (label === 'Presensi Online') setTab('absen');
               else if (label === 'Daftar Kehadiran' || label === 'Kalender') setTab('kalender');
-              else if (label === 'Semua Aplikasi') setSheet(true);
-              else alert(label + ' — menyusul');
+              else if (label === 'Semua Aplikasi') {if (user.role === 'hr') setTab('hr'); else setSheet(true);}
+              else if (['Reimbursement', 'Cuti', 'Lembur'].includes(label)) setFormJenis(label);
+else alert(label + ' — menyusul');
             }}>
               <div className="menuIc">{ic}</div><small>{label}</small>
             </div>
@@ -231,6 +249,41 @@ export default function App() {
           <button className="bigbtn" style={{marginTop: 16}} onClick={() => alert('Export Excel: menyusul saat backend Supabase tersambung')}>Export Rekap Excel</button>
         </section>
       )}
+      {tab === 'hr' && (<>
+  <h2>Dashboard HR</h2>
+  <div className="statGrid">
+    <div className="stat"><strong>{dummyHR.filter((d) => d.status === 'Hadir').length + (hariIni ? 1 : 0)}</strong><small>Hadir hari ini</small></div>
+    <div className="stat"><strong>{dummyHR.filter((d) => d.status === 'Telat').length}</strong><small>Telat</small></div>
+    <div className="stat"><strong>{dummyHR.filter((d) => d.status === 'Izin').length}</strong><small>Izin / cuti</small></div>
+    <div className="stat"><strong>{pengajuan.filter((x) => x.status === 'Menunggu').length}</strong><small>Pengajuan menunggu</small></div>
+  </div>
+  <section className="card">
+    <strong>Kehadiran 7 hari terakhir</strong>
+    <div className="bars">
+      {[82, 88, 79, 92, 95, 64, 90].map((v, i) => (
+        <div className="barWrap" key={i}>
+          <div className="bar" style={{height: v + '%', animationDelay: (i * .18) + 's'}} />
+          <small>{['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'][i]}</small>
+        </div>
+      ))}
+    </div>
+  </section>
+  <section className="card">
+    <strong>Rekap hari ini</strong>
+    <table><thead><tr><th>Nama</th><th>Masuk</th><th>Pulang</th><th>Status</th></tr></thead>
+      <tbody>
+        {hariIni && <tr><td>Rezi (IT)</td><td>{hariIni.masuk || '—'}</td><td>{hariIni.pulang || '—'}</td><td>{hariIni.status}</td></tr>}
+        {dummyHR.map((d) => <tr key={d.nama}><td>{d.nama}<br /><small>{d.divisi}</small></td><td>{d.masuk}</td><td>{d.pulang}</td><td>{d.status}</td></tr>)}
+      </tbody></table>
+    <button className="bigbtn" style={{marginTop: 16}} onClick={() => {
+      const rows = [['Nama', 'Divisi', 'Masuk', 'Pulang', 'Status'], ...dummyHR.map((d) => [d.nama, d.divisi, d.masuk, d.pulang, d.status])];
+      const csv = rows.map((r) => r.join(';')).join('\n');
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([csv], {type: 'text/csv'}));
+      a.download = 'rekap-kehadiran.csv'; a.click();
+    }}>Export Rekap CSV</button>
+  </section>
+</>)}
       {tab === 'pegawai' && (<>
         <h2 style={{textAlign: 'center'}}>Pegawai <span style={{color: '#64748b'}}>375</span></h2>
         <input placeholder="🔍 Cari karyawan" value={cari} onChange={(e) => setCari(e.target.value)} />
@@ -267,9 +320,24 @@ export default function App() {
           <p style={{color: '#475569'}}>Data kehadiran dapat diakses dari 2 tahun terakhir.</p>
         </section>
         <section className="card">
-          <div className="row"><span><strong>HRD</strong><br /><small>Pengajuan absensi kamu disetujui</small></span><span>›</span></div>
-          <div className="row"><span><strong>Sistem</strong><br /><small>Pengingat clock out pukul 17.00</small></span><span>›</span></div>
-        </section>
+  <strong>{user.role === 'hr' ? 'Pengajuan masuk' : 'Pengajuan saya'}</strong>
+  {pengajuan.length === 0 && <p style={{color: '#64748b'}}>Belum ada pengajuan. Buat lewat tombol Pengajuan di bawah.</p>}
+  {pengajuan.map((x) => (
+    <div className="row" key={x.id}>
+      <span><strong>{x.jenis}</strong> — {x.nama}<br />
+        <small>{x.tanggal}{x.mulai ? ` • ${x.mulai}` : ''}{x.selesai ? ` s/d ${x.selesai}` : ''}{x.nominal ? ` • ${x.jenis === 'Lembur' ? x.nominal + ' jam' : 'Rp' + Number(x.nominal).toLocaleString('id-ID')}` : ''}<br />{x.alasan}</small>
+      </span>
+      {user.role === 'hr' && x.status === 'Menunggu' ? (
+        <span style={{display: 'flex', gap: 8}}>
+          <button className="badge ok" style={{border: 0, cursor: 'pointer'}} onClick={() => putuskan(x.id, 'Disetujui')}>Setujui</button>
+          <button className="badge bad" style={{border: 0, cursor: 'pointer'}} onClick={() => putuskan(x.id, 'Ditolak')}>Tolak</button>
+        </span>
+      ) : (
+        <span className={`badge ${x.status === 'Disetujui' ? 'ok' : x.status === 'Ditolak' ? 'bad' : 'warn'}`}>{x.status}</span>
+      )}
+    </div>
+  ))}
+</section>
       </>)}
       {tab === 'akun' && (<>
         <h2 style={{marginBottom: 4}}>{user.nama}</h2>
@@ -294,6 +362,36 @@ export default function App() {
         </section>
         <p style={{textAlign: 'center', color: '#3628A0'}}>Zeetendance versi 0.1.0</p>
       </>)}
+      {formJenis && (
+  <div className="sheetWrap" onClick={() => setFormJenis(null)}>
+    <div className="sheet" onClick={(e) => e.stopPropagation()}>
+      <div className="sheetHandle" />
+      <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'center'}}>
+        <h3 style={{margin: 0}}>Pengajuan {formJenis}</h3>
+        <button className="iconbtn" onClick={() => setFormJenis(null)}>✕</button>
+      </div>
+      {(formJenis === 'Cuti' || formJenis === 'Perubahan shift') && (<>
+        <label>Tanggal mulai</label>
+        <input type="date" value={form.mulai} onChange={(e) => setForm({...form, mulai: e.target.value})} />
+        <label>Tanggal selesai</label>
+        <input type="date" value={form.selesai} onChange={(e) => setForm({...form, selesai: e.target.value})} />
+      </>)}
+      {formJenis === 'Lembur' && (<>
+        <label>Tanggal lembur</label>
+        <input type="date" value={form.mulai} onChange={(e) => setForm({...form, mulai: e.target.value})} />
+        <label>Durasi (jam)</label>
+        <input type="number" min="1" value={form.nominal} onChange={(e) => setForm({...form, nominal: e.target.value})} placeholder="2" />
+      </>)}
+      {formJenis === 'Reimbursement' && (<>
+        <label>Nominal (Rp)</label>
+        <input type="number" min="0" value={form.nominal} onChange={(e) => setForm({...form, nominal: e.target.value})} placeholder="150000" />
+      </>)}
+      <label>Alasan / keterangan</label>
+      <input value={form.alasan} onChange={(e) => setForm({...form, alasan: e.target.value})} placeholder="Tulis keterangan…" />
+      <button className="bigbtn" disabled={!form.alasan} onClick={simpanPengajuan}>Kirim Pengajuan</button>
+    </div>
+  </div>
+)}
       <nav className="nav">
         <button className={tab === 'beranda' ? 'active' : ''} onClick={() => setTab('beranda')}>🏠<br />Beranda</button>
         <button className={tab === 'pegawai' ? 'active' : ''} onClick={() => setTab('pegawai')}>👥<br />Pegawai</button>
@@ -310,10 +408,14 @@ export default function App() {
               <button className="iconbtn" onClick={() => setSheet(false)}>✕</button>
             </div>
             {['🧾 Reimbursement', '🕐 Cuti', '📍 Absensi', '💼 Perubahan shift', '⏰ Lembur', '🪪 Perubahan data'].map((m) => (
-              <div className="row" key={m} style={{cursor: 'pointer'}} onClick={() => {setSheet(false); if (m.includes('Absensi')) setTab('absen'); else alert(m + ' — formulir menyusul');}}>
-                <span>{m}</span><span>›</span>
-              </div>
-            ))}
+  <div className="row" key={m} style={{cursor: 'pointer'}} onClick={() => {
+    setSheet(false);
+    const j = m.split(' ').slice(1).join(' ');
+    if (j === 'Absensi') setTab('absen'); else setFormJenis(j);
+  }}>
+    <span>{m}</span><span>›</span>
+  </div>
+))}
           </div>
         </div>
       )}

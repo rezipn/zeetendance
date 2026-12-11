@@ -125,3 +125,11 @@ body{background-size:180% 180%;animation:skyMove 32s ease-in-out infinite altern
 .orRow span{flex:1;border-top:1px dashed #cbd5e1}
 
 .loginLogoImg{display:block;width:72px;height:96px;margin:0 auto;animation:avatarFloat 7s ease-in-out infinite;filter:drop-shadow(0 16px 26px rgba(54,40,160,.32))}
+
+.statGrid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:14px 0}
+.stat{background:rgba(255,255,255,.9);border-radius:26px;padding:20px;box-shadow:0 14px 30px rgba(54,40,160,.13);animation:cardIn 1.2s both}
+.stat strong{display:block;font-size:36px;color:#3628A0}
+.bars{display:flex;align-items:flex-end;gap:12px;height:170px;margin-top:18px}
+.barWrap{flex:1;display:flex;flex-direction:column;align-items:center;gap:8px;height:100%;justify-content:flex-end}
+.bar{width:100%;border-radius:14px 14px 6px 6px;background:linear-gradient(180deg,#06D1D4,#3628A0);animation:barUp 1.6s cubic-bezier(.2,.9,.25,1.05) both;transform-origin:bottom}
+@keyframes barUp{from{transform:scaleY(0)}to{transform:scaleY(1)}}
