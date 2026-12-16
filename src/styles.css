@@ -351,3 +351,43 @@ input:focus,select:focus,textarea:focus{box-shadow:0 0 0 4px rgba(139,92,246,.16
   *,*::before,*::after{animation-duration:.01ms!important;animation-delay:0ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
   .bar,.meter i{transform:none}
 }
+
+/* ===== Full-bleed layout — sidebar flush left, content fills the screen ===== */
+html,body{width:100%;max-width:100%;overflow-x:hidden}
+.shell{width:100%;max-width:none;min-height:100dvh;gap:0;padding:0;align-items:stretch}
+.side{width:280px;flex:0 0 280px;position:sticky;top:0;height:100dvh;min-height:100dvh;margin:0;border-top:0;border-bottom:0;border-left:0;border-radius:0 28px 28px 0}
+.main{flex:1 1 auto;width:auto;min-width:0;max-width:none;margin:0;padding:26px clamp(20px,2.2vw,36px) 44px}
+.page-anim,.grid,.kpis{width:100%;max-width:none}
+.grid{grid-template-columns:repeat(12,minmax(0,1fr));gap:18px}
+.grid>.card{grid-column:span 6;min-width:0}
+.grid>.card.wide,.grid>.hero,.grid>.kpis{grid-column:1/-1}
+.grid>.card:only-child{grid-column:1/-1}
+.grid>.panel-right{grid-column:span 6;min-width:0}
+.grid:has(>.card:nth-child(3):last-child)>.card{grid-column:span 4}
+.kpis{grid-template-columns:repeat(4,minmax(0,1fr));gap:18px}
+.card{min-width:0}
+.modules{grid-template-columns:repeat(3,minmax(0,1fr))}
+@media(min-width:1800px){
+  .side{width:300px;flex-basis:300px}
+  .main{padding-left:42px;padding-right:42px}
+  .modules{grid-template-columns:repeat(6,minmax(0,1fr))}
+}
+@media(max-width:1100px) and (min-width:901px){
+  .side{width:248px;flex-basis:248px}
+  .main{padding:22px 20px 40px}
+  .grid:has(>.card:nth-child(3):last-child)>.card{grid-column:span 6}
+  .grid:has(>.card:nth-child(3):last-child)>.card:last-child{grid-column:1/-1}
+}
+@media(max-width:900px){
+  .shell{display:block;width:100%;padding:0}
+  .main{width:100%;max-width:none;margin:0;padding:18px 14px 104px}
+  .grid{grid-template-columns:minmax(0,1fr);gap:14px}
+  .grid>.card,.grid>.card.wide,.grid>.hero,.grid>.kpis,.grid>.panel-right,.grid>.card:only-child,.grid:has(>.card:nth-child(3):last-child)>.card{grid-column:1/-1}
+  .kpis{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+  .modules{grid-template-columns:minmax(0,1fr)}
+  .bottomnav{left:10px;right:10px;width:auto}
+}
+@media print{
+  .shell{display:block;padding:0}
+  .main{display:block;width:auto;max-width:none;margin:0;padding:0}
+}
