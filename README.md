@@ -3,7 +3,7 @@
 Aplikasi **Absensi Online + HRIS + Payroll** versi demo portfolio oleh Rezi Palifta Nadaredo.
 Seluruh karyawan, gaji, BPJS, dan PPh 21 di aplikasi ini **dummy/sederhana untuk demo** — bukan data perusahaan dan bukan perhitungan resmi.
 
-**Live:** https://rezipn.github.io/zeetendance/
+**Live:** https://rezipn.github.io/zeetendance/ — halaman showcase/landing sebagai pintu masuk; tombol **Coba Demo** membuka aplikasi demo (atau langsung `?demo=hr` / `?demo=karyawan`).
 
 ## Akun demo
 | Role | Email | Password |
