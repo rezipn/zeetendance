@@ -5,7 +5,7 @@ import {
   seedAttendance, seedRequests, shiftOf, todayStr,
 } from './data';
 
-type Page = 'dashboard'|'absensi'|'roster'|'pengajuan'|'karyawan'|'rekap'|'payroll'|'slip'|'pengaturan';
+type Page = 'dashboard'|'absensi'|'roster'|'pengajuan'|'karyawan'|'rekap'|'payroll'|'slip'|'pengaturan'|'onboarding'|'learning';
 interface State { employees: Employee[]; attendance: Attendance[]; requests: RequestItem[]; roster: Record<string, ShiftId>; radius: number; }
 const KEY = 'zeetendance-hris-v2';
 function initialState(): State {
@@ -41,15 +41,17 @@ export default function App(){
   const isHR=user.role==='HR'||user.role==='Admin';
   const canApprove=isHR||user.role==='Atasan';
   const menus:{id:Page;label:string;icon:string;show:boolean}[]=[
-    {id:'dashboard',label:'Dashboard',icon:'▦',show:true},
-    {id:'absensi',label:'Absensi',icon:'◎',show:true},
-    {id:'roster',label:'Roster & Shift',icon:'▤',show:true},
-    {id:'pengajuan',label:'Pengajuan',icon:'✎',show:true},
-    {id:'karyawan',label:'Karyawan',icon:'♟',show:isHR||user.role==='Atasan'},
-    {id:'rekap',label:'Rekap Kehadiran',icon:'☰',show:isHR||user.role==='Atasan'},
-    {id:'payroll',label:'Payroll',icon:'Rp',show:isHR},
-    {id:'slip',label:'Slip Gaji Saya',icon:'▧',show:true},
-    {id:'pengaturan',label:'Pengaturan',icon:'⚙',show:isHR},
+    {id:'dashboard',label:'Overview',icon:'▦',show:true},
+    {id:'karyawan',label:'Team Management',icon:'♟',show:true},
+    {id:'absensi',label:'Time & Attendance',icon:'◷',show:true},
+    {id:'roster',label:'Roster & Shifts',icon:'▤',show:true},
+    {id:'onboarding',label:'Onboarding',icon:'✦',show:true},
+    {id:'payroll',label:'Payroll',icon:'▭',show:isHR},
+    {id:'learning',label:'Learning & Growth',icon:'♡',show:true},
+    {id:'pengajuan',label:'Vacation Planner',icon:'✈',show:true},
+    {id:'rekap',label:'Reports',icon:'☰',show:isHR||user.role==='Atasan'},
+    {id:'slip',label:'My Payslip',icon:'▧',show:true},
+    {id:'pengaturan',label:'Settings',icon:'⚙',show:isHR},
   ];
   const pending=state.requests.filter(r=>r.status==='Menunggu').length;
   return <div className="shell">
@@ -73,6 +75,8 @@ export default function App(){
       {page==='payroll'&&<Payroll state={state} say={say}/>}
       {page==='slip'&&<Slip state={state} user={user}/>}
       {page==='pengaturan'&&<Pengaturan state={state} setState={setState} say={say}/>}
+      {page==='onboarding'&&<Onboarding state={state}/>}
+      {page==='learning'&&<Learning state={state} user={user}/>}
       <footer className="foot">Zeetendance HRIS — demo portfolio oleh Rezi Palifta Nadaredo. Seluruh karyawan, gaji, BPJS &amp; PPh 21 di halaman ini dummy/sederhana untuk demo.</footer>
     </main>
     <nav className="bottomnav">{menus.filter(m=>m.show).slice(0,5).map(m=><button key={m.id} className={page===m.id?'active':''} onClick={()=>setPage(m.id)}><i>{m.icon}</i><span>{m.label.split(' ')[0]}</span></button>)}</nav>
@@ -132,6 +136,21 @@ function Dashboard({state,user,go}:{state:State;user:Employee;go:(p:Page)=>void}
       {pending.length===0?<p className="muted">Tidak ada pengajuan menunggu.</p>:pending.slice(0,5).map(r=>{const e=state.employees.find(x=>x.id===r.empId);
         return <div className="rowline" key={r.id}><span><b>{e?.nama}</b> · {r.jenis} · {fmtTanggal(r.mulai)}</span><button className="btn small" onClick={()=>go('pengajuan')}>Review</button></div>;})}
     </div>}
+    <div className="card panel-right"><div className="card-head"><h3>Employees</h3><button className="btn small" onClick={()=>go('karyawan')}>View all</button></div>
+      {state.employees.slice(0,6).map(e=><div className="rowline" key={e.id}><span className="avatar sm">{initials(e.nama)}</span>
+        <span className="grow"><b>{e.nama}</b><br/><small className="muted">{e.jabatan}</small></span>
+        <span className={`dot ${todayAtt.some(a=>a.empId===e.id&&a.masuk)?'on':''}`}/></div>)}
+    </div>
+    <div className="card panel-right"><div className="card-head"><h3>Attendance</h3><span className="muted small">Today</span></div>
+      {todayAtt.filter(a=>a.masuk).length===0?<p className="muted">Belum ada check-in hari ini. Riwayat demo 21 hari tersedia di Reports.</p>:
+      todayAtt.filter(a=>a.masuk).slice(0,6).map(a=>{const e=state.employees.find(x=>x.id===a.empId);return <div className="rowline" key={a.id}>
+        <span className="avatar sm">{initials(e?.nama||'?')}</span><span className="grow"><b>{e?.nama}</b><br/><small className="muted">Check-in {a.masuk}{a.pulang?` · out ${a.pulang}`:''}</small></span>
+        <StatusPill s={a.status}/></div>;})}
+      <div className="att-summary"><div><b>{todayAtt.filter(a=>a.masuk).length}</b><span>Present</span></div>
+        <div><b>{state.attendance.filter(a=>a.tanggal===addDays(t,-1)&&(a.status==='Hadir'||a.status==='Terlambat')).length}</b><span>Yesterday</span></div>
+        <div><b>{pending.length}</b><span>Requests</span></div></div>
+    </div>
+    <VacationCalendar state={state} go={go}/>
     <div className="card wide"><h3>Modul sistem</h3><div className="modules">
       {[['Absensi Online','GPS radius kantor, selfie, validasi waktu server (demo)'],['Jam Kerja Kompleks','Pagi/siang/malam overnight, split, long shift, toleransi & istirahat'],
         ['Pengajuan & Approval','Izin, sakit, cuti, lembur — disetujui atasan/HR'],['HRIS','Database karyawan, divisi, jabatan, kontrak, role akses'],
@@ -472,4 +491,49 @@ function Pengaturan({state,setState,say}:{state:State;setState:React.Dispatch<Re
       <button className="btn danger" onClick={reset}>Reset data demo</button>
     </div>
   </section>;
+}
+
+function VacationCalendar({state,go}:{state:State;go:(p:Page)=>void}){
+  const now=new Date(); const y=now.getFullYear(), m=now.getMonth();
+  const first=new Date(y,m,1); const startOffset=(first.getDay()+6)%7;
+  const daysInMonth=new Date(y,m+1,0).getDate();
+  const cells:(number|null)[]=[...Array(startOffset).fill(null),...Array.from({length:daysInMonth},(_,i)=>i+1)];
+  const leaveOn=(day:number)=>{const ds=`${y}-${String(m+1).padStart(2,'0')}-${String(day).padStart(2,'0')}`;
+    return state.requests.filter(r=>(r.jenis==='Cuti'||r.jenis==='Izin')&&r.mulai<=ds&&r.selesai>=ds);};
+  return <div className="card"><div className="card-head"><h3>Vacation Planner</h3>
+    <button className="btn small" onClick={()=>go('pengajuan')}>Plan leave</button></div>
+    <p className="muted">{now.toLocaleDateString('id-ID',{month:'long',year:'numeric'})} · titik ungu = cuti/izin terjadwal (demo)</p>
+    <div className="cal-head">{['Mo','Tu','We','Th','Fr','Sa','Su'].map(d=><span key={d}>{d}</span>)}</div>
+    <div className="cal-grid">{cells.map((d,i)=>d===null?<span key={i}/>:
+      <span key={i} className={`cal-day ${d===now.getDate()?'today':''} ${leaveOn(d).length?'has-leave':''}`}
+        title={leaveOn(d).map(r=>state.employees.find(e=>e.id===r.empId)?.nama).join(', ')}>{d}{leaveOn(d).length>0&&<i/>}</span>)}</div>
+  </div>;
+}
+function Onboarding({state}:{state:State}){
+  const baru=state.employees.slice().sort((a,b)=>b.masuk.localeCompare(a.masuk)).slice(0,6);
+  const steps=['Kontrak & dokumen','Akun & akses sistem','Pengenalan divisi','Training SOP','Buddy / mentor','Evaluasi 30 hari'];
+  return <section className="grid"><div className="card wide"><h3>Onboarding karyawan baru</h3>
+    <p className="muted">Checklist demo untuk karyawan yang paling baru bergabung.</p>
+    {baru.map((e,ei)=>{const done=steps.length-(ei%4);return <div className="onboard" key={e.id}>
+      <span className="avatar">{initials(e.nama)}</span>
+      <div className="grow"><b>{e.nama}</b> <span className="muted">· {e.jabatan} · masuk {fmtTanggal(e.masuk)}</span>
+        <div className="meter"><i style={{width:`${done/steps.length*100}%`}}/></div>
+        <small className="muted">{steps.slice(0,done).join(' ✓ ')} ✓ · berikutnya: {steps[done]||'Selesai'}</small></div>
+      <b className="pct">{Math.round(done/steps.length*100)}%</b></div>;})}
+  </div></section>;
+}
+function Learning({state,user}:{state:State;user:Employee}){
+  const courses=[['SOP Produksi & Quality','Wajib · Produksi/QC',86],['Keselamatan Kerja (K3)','Wajib · Semua divisi',72],
+    ['Excel untuk Laporan','Pilihan · Office',54],['Leadership untuk Team Leader','Pilihan · Atasan',38],
+    ['Bahasa Inggris Dasar','Pilihan · Exim/Merchandising',64],['Digital Tools & ERP','Wajib · Office',91]] as const;
+  return <section className="grid">
+    <div className="card wide"><h3>Learning &amp; Growth</h3>
+      <p className="muted">Program pelatihan demo untuk {state.employees.length} karyawan. Progres contoh, bukan data pelatihan asli.</p>
+      <div className="modules">{courses.map(([nama,ket,pct])=><div key={nama}><b>{nama}</b><span>{ket}</span>
+        <div className="meter" style={{margin:'10px 0 6px'}}><i style={{width:`${pct}%`}}/></div>
+        <small className="muted">{pct}% selesai</small></div>)}</div></div>
+    <div className="card wide"><h3>Jalur pengembangan {user.nama.split(' ')[0]}</h3>
+      <div className="rowline"><span className="grow"><b>Skill saat ini</b><br/><small className="muted">{user.jabatan} · {user.divisi}</small></span><span className="pill st-hadir">Aktif</span></div>
+      <div className="rowline"><span className="grow"><b>Target berikutnya</b><br/><small className="muted">Selesaikan 1 pelatihan pilihan bulan ini (demo)</small></span><span className="pill st-menunggu">Berjalan</span></div>
+    </div></section>;
 }
