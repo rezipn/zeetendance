@@ -1,6 +1,6 @@
 *{box-sizing:border-box}
 :root{--cyan:#06D1D4;--purple:#3628A0;--ink:#16233a;--muted:#64748b;--line:#e2e8f0;--bg:#eef4fb}
-body{margin:0;font-family:'Poppins',Arial,sans-serif;background:linear-gradient(180deg,#c9f6f7 0%,#e3e0f7 30%,var(--bg) 70%);color:var(--ink);min-height:100dvh}
+body{margin:0;font-family:'Inter',-apple-system,BlinkMacSystemFont,'SF Pro Text','Segoe UI',Arial,sans-serif;background:linear-gradient(180deg,#c9f6f7 0%,#e3e0f7 30%,var(--bg) 70%);color:var(--ink);min-height:100dvh}
 button,input,select,textarea{font:inherit}
 h1,h2,h3,h4{margin:0 0 8px}
 p{margin:0 0 10px;line-height:1.55}
@@ -140,7 +140,7 @@ tr:hover td{background:#f8fafc}
 
 /* ===== CoreShift style — iPhone/Mac, white rounded, soft shadow, purple accent ===== */
 :root{--cyan:#8B5CF6;--purple:#6D28D9;--ink:#1d1d1f;--muted:#86868b;--line:#ececf0;--bg:#f5f5f7}
-body{font-family:-apple-system,BlinkMacSystemFont,'SF Pro Text','Segoe UI',Poppins,Arial,sans-serif;background:var(--bg);color:var(--ink);letter-spacing:-.01em}
+body{font-family:'Inter',-apple-system,BlinkMacSystemFont,'SF Pro Text','Segoe UI',Arial,sans-serif;background:var(--bg);color:var(--ink);letter-spacing:-.01em}
 .shell{gap:18px;padding:18px}
 .side{width:262px;background:#fff;border:1px solid #f0f0f3;border-radius:28px;box-shadow:0 18px 50px rgba(0,0,0,.06);top:18px;height:calc(100dvh - 36px);padding:24px 18px}
 .brand b{color:var(--ink);font-size:20px;letter-spacing:-.02em}
@@ -423,3 +423,12 @@ html,body{width:100%;max-width:100%;overflow-x:hidden}
   .leave-hero{gap:12px;padding:14px}
   .leave-hero b{font-size:32px}
 }
+
+
+/* ===== Inter typography — halus, SF-like, angka tabular ===== */
+body{font-family:'Inter',-apple-system,BlinkMacSystemFont,'SF Pro Text','Segoe UI',Arial,sans-serif;font-weight:400;letter-spacing:-.011em;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;font-optical-sizing:auto}
+h1,h2,h3,h4,.brand b,.topbar h1,.hero h2,.card h2,.card h3,.login-card h1{letter-spacing:-.025em;font-weight:700}
+.topbar h1,.hero h2,.login-card h1{letter-spacing:-.035em;font-weight:800}
+button,input,select,textarea{font-family:inherit;letter-spacing:inherit}
+.kpi b,.att-summary b,.absen-status b,.bar-col span,.pct,.leave-hero b,.slip-thp b,table,.slip-line,.slip-meta b,.cal-day,.demo-accounts code{font-variant-numeric:tabular-nums;font-feature-settings:'tnum' 1,'cv05' 1}
+table td,table th{font-variant-numeric:tabular-nums}
