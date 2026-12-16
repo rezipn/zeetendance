@@ -36,6 +36,7 @@ export default function App(){
   const goPage=(p:Page)=>{ if(p===page)return; setSkeleton(true);
     window.setTimeout(()=>{setPage(p);setSkeleton(false);window.scrollTo({top:0,behavior:'smooth'});},300); };
   const [toast,setToast]=useState('');
+  const [moreOpen,setMoreOpen]=useState(false);
   useEffect(()=>{localStorage.setItem(KEY,JSON.stringify(state));},[state]);
   useEffect(()=>{if(userId)localStorage.setItem('zeetendance-user',userId);else localStorage.removeItem('zeetendance-user');},[userId]);
   const user=state.employees.find(e=>e.id===userId)||null;
@@ -87,8 +88,15 @@ export default function App(){
       <footer className="foot">Zeetendance HRIS — demo portfolio oleh Rezi Palifta Nadaredo. Seluruh karyawan, gaji, BPJS &amp; PPh 21 di halaman ini dummy/sederhana untuk demo.</footer>
     </main>
     <nav className="bottomnav">
-      <span className="bottom-indicator" style={{transform:`translateX(${Math.max(0,menus.filter(m=>m.show).slice(0,5).findIndex(m=>m.id===page))*100}%)`,opacity:menus.filter(m=>m.show).slice(0,5).some(m=>m.id===page)?1:0}}/>
-      {menus.filter(m=>m.show).slice(0,5).map(m=><button key={m.id} className={page===m.id?'active':''} onClick={()=>goPage(m.id)}><i>{m.icon}</i><span>{m.label.split(' ')[0]}</span></button>)}</nav>
+      <span className="bottom-indicator" style={{transform:`translateX(${Math.max(0,[...menus.filter(m=>m.show).slice(0,4),null].findIndex(m=>m?.id===page))*100}%)`,opacity:menus.filter(m=>m.show).slice(0,4).some(m=>m.id===page)?1:0}}/>
+      {menus.filter(m=>m.show).slice(0,4).map(m=><button key={m.id} className={page===m.id?'active':''} onClick={()=>goPage(m.id)}><i>{m.icon}</i><span>{m.label.split(' ')[0]}</span></button>)}
+      <button className={menus.filter(m=>m.show).slice(4).some(m=>m.id===page)?'active':''} onClick={()=>setMoreOpen(true)}><i>•••</i><span>Lainnya</span></button></nav>
+    {moreOpen&&<div className="modal-bg more-bg" onClick={()=>setMoreOpen(false)}><div className="modal more-sheet" onClick={e=>e.stopPropagation()}>
+      <div className="sheet-grab"/><h3>Semua menu</h3>
+      <div className="more-grid">{menus.filter(m=>m.show).map(m=><button key={m.id} className={page===m.id?'active':''}
+        onClick={()=>{setMoreOpen(false);goPage(m.id);}}><i>{m.icon}</i><span>{m.label}</span></button>)}</div>
+      <button className="btn danger big" onClick={()=>{setMoreOpen(false);setUserId(null);}}>Keluar ({user.nama})</button>
+    </div></div>}
     {toast&&<div className="toast">{toast}</div>}
   </div>;
 }
@@ -650,7 +658,7 @@ function Pengaturan({state,setState,say}:{state:State;setState:React.Dispatch<Re
     localStorage.removeItem(KEY);
     setState({employees:SEED_EMPLOYEES,attendance:seedAttendance(SEED_EMPLOYEES),requests:seedRequests(),roster:{},radius:KANTOR.radius});
     say('Data demo direset.'); };
-  return <section className="grid">
+  return <section className="grid settings-grid">
     <div className="card"><h3>Lokasi &amp; radius absensi</h3>
       <p className="muted">{KANTOR.nama}<br/>Koordinat demo: {KANTOR.lat}, {KANTOR.lng}</p>
       <label>Radius GPS yang diizinkan (meter)
