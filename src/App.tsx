@@ -4,6 +4,7 @@ import {
   SEED_EMPLOYEES, SHIFTS, ShiftId, addDays, calcPayroll, fmtRp, fmtTanggal, mondayOf,
   seedAttendance, seedRequests, shiftOf, todayStr,
 } from './data';
+import Landing from './Landing';
 
 type Page = 'dashboard'|'absensi'|'roster'|'pengajuan'|'karyawan'|'rekap'|'payroll'|'slip'|'pengaturan'|'onboarding'|'learning';
 interface State { employees: Employee[]; attendance: Attendance[]; requests: RequestItem[]; roster: Record<string, ShiftId>; radius: number; }
@@ -31,6 +32,9 @@ export default function App(){
     const acc=demo&&DEMO_ACCOUNTS.find(a=>a.label.toLowerCase()===demo.toLowerCase());
     const emp=acc&&SEED_EMPLOYEES.find(e=>e.email===acc.email);
     return emp?emp.id:localStorage.getItem('zeetendance-user');});
+  const [view,setView]=useState<'landing'|'app'>(()=>{
+    const q=new URLSearchParams(location.search);
+    return (q.get('demo')||q.get('app')||location.hash==='#app')?'app':'landing';});
   const [page,setPage]=useState<Page>('dashboard');
   const [skeleton,setSkeleton]=useState(false);
   const goPage=(p:Page)=>{ if(p===page)return; setSkeleton(true);
@@ -41,7 +45,14 @@ export default function App(){
   useEffect(()=>{if(userId)localStorage.setItem('zeetendance-user',userId);else localStorage.removeItem('zeetendance-user');},[userId]);
   const user=state.employees.find(e=>e.id===userId)||null;
   const say=(m:string)=>{setToast(m);setTimeout(()=>setToast(''),3400);};
-  if(!user) return <Login employees={state.employees} onLogin={(id)=>{setUserId(id);setPage('dashboard');}} toast={toast} say={say}/>;
+  const openDemo=(role?:string)=>{
+    if(role){const acc=DEMO_ACCOUNTS.find(a=>a.label.toLowerCase()===role.toLowerCase());
+      const emp=acc&&state.employees.find(e=>e.email===acc.email);
+      if(emp)setUserId(emp.id);}
+    setPage('dashboard'); setView('app'); window.scrollTo({top:0});};
+  const exitToLanding=()=>{setUserId(null); setMoreOpen(false); setView('landing'); window.scrollTo({top:0});};
+  if(view==='landing') return <Landing onDemo={openDemo}/>;
+  if(!user) return <Login employees={state.employees} onLogin={(id)=>{setUserId(id);setPage('dashboard');}} onBack={exitToLanding} toast={toast} say={say}/>;
   const isHR=user.role==='HR'||user.role==='Admin';
   const canApprove=isHR||user.role==='Atasan';
   const menus:{id:Page;label:string;icon:string;show:boolean}[]=[
@@ -67,7 +78,7 @@ export default function App(){
         {menus.filter(m=>m.show).map(m=><button key={m.id} className={page===m.id?'active':''} onClick={()=>goPage(m.id)}>
         <i>{m.icon}</i>{m.label}{m.id==='pengajuan'&&canApprove&&pending>0&&<em>{pending}</em>}</button>)}</nav>
       <div className="side-user"><div className="avatar">{initials(user.nama)}</div><div><b>{user.nama}</b><span>{user.role} · {user.divisi}</span></div>
-        <button className="logout" onClick={()=>setUserId(null)} title="Keluar">↩</button></div>
+        <button className="logout" onClick={exitToLanding} title="Keluar ke showcase">↩</button></div>
     </aside>
     <main className="main">
       <header className="topbar"><div key={page} className="title-anim"><h1>{menus.find(m=>m.id===page)?.label}</h1><p>{fmtTanggal(todayStr())} · {KANTOR.nama}</p></div>
@@ -95,7 +106,7 @@ export default function App(){
       <div className="sheet-grab"/><h3>Semua menu</h3>
       <div className="more-grid">{menus.filter(m=>m.show).map(m=><button key={m.id} className={page===m.id?'active':''}
         onClick={()=>{setMoreOpen(false);goPage(m.id);}}><i>{m.icon}</i><span>{m.label}</span></button>)}</div>
-      <button className="btn danger big" onClick={()=>{setMoreOpen(false);setUserId(null);}}>Keluar ({user.nama})</button>
+      <button className="btn danger big" onClick={exitToLanding}>Keluar ({user.nama})</button>
     </div></div>}
     {toast&&<div className="toast">{toast}</div>}
   </div>;
@@ -107,12 +118,13 @@ function Skeleton(){
     <div className="sk-row two"><div className="sk tall"/><div className="sk tall"/></div>
   </div>;
 }
-function Login({employees,onLogin,say,toast}:{employees:Employee[];onLogin:(id:string)=>void;say:(m:string)=>void;toast:string}){
+function Login({employees,onLogin,onBack,say,toast}:{employees:Employee[];onLogin:(id:string)=>void;onBack:()=>void;say:(m:string)=>void;toast:string}){
   const [email,setEmail]=useState('hr@zeetendance.id'); const [pass,setPass]=useState('hr123');
   const submit=()=>{const acc=DEMO_ACCOUNTS.find(a=>a.email===email.trim().toLowerCase()&&a.password===pass);
     const emp=acc&&employees.find(e=>e.email===acc.email);
     if(emp)onLogin(emp.id);else say('Email / password demo tidak cocok. Pakai akun demo di bawah.');};
   return <div className="login-wrap"><div className="login-card">
+    <button className="btn ghost" onClick={onBack} style={{alignSelf:'flex-start'}}>← Kembali ke showcase</button>
     <img className="login-logo" src={`${import.meta.env.BASE_URL}logo.svg`} alt="Zeetendance"/>
     <h1>Zeetendance <span>HRIS</span></h1>
     <p>Absensi GPS + selfie, roster shift kompleks, pengajuan, data karyawan, rekap &amp; payroll — dalam satu sistem.</p>
