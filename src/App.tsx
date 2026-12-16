@@ -32,6 +32,9 @@ export default function App(){
     const emp=acc&&SEED_EMPLOYEES.find(e=>e.email===acc.email);
     return emp?emp.id:localStorage.getItem('zeetendance-user');});
   const [page,setPage]=useState<Page>('dashboard');
+  const [skeleton,setSkeleton]=useState(false);
+  const goPage=(p:Page)=>{ if(p===page)return; setSkeleton(true);
+    window.setTimeout(()=>{setPage(p);setSkeleton(false);window.scrollTo({top:0,behavior:'smooth'});},300); };
   const [toast,setToast]=useState('');
   useEffect(()=>{localStorage.setItem(KEY,JSON.stringify(state));},[state]);
   useEffect(()=>{if(userId)localStorage.setItem('zeetendance-user',userId);else localStorage.removeItem('zeetendance-user');},[userId]);
@@ -58,15 +61,18 @@ export default function App(){
     <aside className="side">
       <div className="brand"><img src={`${import.meta.env.BASE_URL}logo.svg`} alt="Zeetendance"/><div><b>Zeetendance</b><span>HRIS · Absensi · Payroll</span></div></div>
       <div className="demo-badge">DEMO PORTFOLIO — data dummy</div>
-      <nav>{menus.filter(m=>m.show).map(m=><button key={m.id} className={page===m.id?'active':''} onClick={()=>setPage(m.id)}>
+      <nav className="side-nav">
+        <span className="nav-indicator" style={{transform:`translateY(${Math.max(0,menus.filter(m=>m.show).findIndex(m=>m.id===page))*51}px)`}}/>
+        {menus.filter(m=>m.show).map(m=><button key={m.id} className={page===m.id?'active':''} onClick={()=>goPage(m.id)}>
         <i>{m.icon}</i>{m.label}{m.id==='pengajuan'&&canApprove&&pending>0&&<em>{pending}</em>}</button>)}</nav>
       <div className="side-user"><div className="avatar">{initials(user.nama)}</div><div><b>{user.nama}</b><span>{user.role} · {user.divisi}</span></div>
         <button className="logout" onClick={()=>setUserId(null)} title="Keluar">↩</button></div>
     </aside>
     <main className="main">
-      <header className="topbar"><div><h1>{menus.find(m=>m.id===page)?.label}</h1><p>{fmtTanggal(todayStr())} · {KANTOR.nama}</p></div>
+      <header className="topbar"><div key={page} className="title-anim"><h1>{menus.find(m=>m.id===page)?.label}</h1><p>{fmtTanggal(todayStr())} · {KANTOR.nama}</p></div>
         <span className="role-pill">{user.role}</span></header>
-      {page==='dashboard'&&<Dashboard state={state} user={user} go={setPage}/>}
+      {skeleton?<Skeleton/>:<div key={page} className="page-anim">
+      {page==='dashboard'&&<Dashboard state={state} user={user} go={goPage}/>}
       {page==='absensi'&&<Absensi state={state} setState={setState} user={user} say={say}/>}
       {page==='roster'&&<Roster state={state} setState={setState} user={user} say={say}/>}
       {page==='pengajuan'&&<Pengajuan state={state} setState={setState} user={user} say={say}/>}
@@ -77,13 +83,22 @@ export default function App(){
       {page==='pengaturan'&&<Pengaturan state={state} setState={setState} say={say}/>}
       {page==='onboarding'&&<Onboarding state={state}/>}
       {page==='learning'&&<Learning state={state} user={user}/>}
+      </div>}
       <footer className="foot">Zeetendance HRIS — demo portfolio oleh Rezi Palifta Nadaredo. Seluruh karyawan, gaji, BPJS &amp; PPh 21 di halaman ini dummy/sederhana untuk demo.</footer>
     </main>
-    <nav className="bottomnav">{menus.filter(m=>m.show).slice(0,5).map(m=><button key={m.id} className={page===m.id?'active':''} onClick={()=>setPage(m.id)}><i>{m.icon}</i><span>{m.label.split(' ')[0]}</span></button>)}</nav>
+    <nav className="bottomnav">
+      <span className="bottom-indicator" style={{transform:`translateX(${Math.max(0,menus.filter(m=>m.show).slice(0,5).findIndex(m=>m.id===page))*100}%)`,opacity:menus.filter(m=>m.show).slice(0,5).some(m=>m.id===page)?1:0}}/>
+      {menus.filter(m=>m.show).slice(0,5).map(m=><button key={m.id} className={page===m.id?'active':''} onClick={()=>goPage(m.id)}><i>{m.icon}</i><span>{m.label.split(' ')[0]}</span></button>)}</nav>
     {toast&&<div className="toast">{toast}</div>}
   </div>;
 }
 
+function Skeleton(){
+  return <div className="skeleton-wrap" aria-hidden="true">
+    <div className="sk sk-hero"/><div className="sk-row"><div className="sk"/><div className="sk"/><div className="sk"/><div className="sk"/></div>
+    <div className="sk-row two"><div className="sk tall"/><div className="sk tall"/></div>
+  </div>;
+}
 function Login({employees,onLogin,say,toast}:{employees:Employee[];onLogin:(id:string)=>void;say:(m:string)=>void;toast:string}){
   const [email,setEmail]=useState('hr@zeetendance.id'); const [pass,setPass]=useState('hr123');
   const submit=()=>{const acc=DEMO_ACCOUNTS.find(a=>a.email===email.trim().toLowerCase()&&a.password===pass);
@@ -127,7 +142,7 @@ function Dashboard({state,user,go}:{state:State;user:Employee;go:(p:Page)=>void}
       <Kpi label="Jenis shift" value={SHIFTS.length-1} sub="termasuk overnight & split"/>
     </div>
     <div className="card"><h3>Kehadiran 7 hari terakhir</h3><div className="bars">
-      {bars.map(b=><div key={b.d} className="bar-col"><span>{b.n}</span><div className="bar" style={{height:`${Math.max(8,b.n/max*120)}px`}}/>
+      {bars.map((b,bi)=><div key={b.d} className="bar-col"><span>{b.n}</span><div className="bar" style={{height:`${Math.max(8,b.n/max*120)}px`,animationDelay:`${0.25+bi*0.09}s`}}/>
         <small>{new Date(b.d+'T12:00:00').toLocaleDateString('id-ID',{weekday:'short'})}</small></div>)}
     </div></div>
     <div className="card"><h3>Karyawan per divisi</h3>{divCount.map(x=><div className="rowline" key={x.d}><span>{x.d}</span>
@@ -159,8 +174,24 @@ function Dashboard({state,user,go}:{state:State;user:Employee;go:(p:Page)=>void}
     </div></div>
   </section>;
 }
-const Kpi=({label,value,sub}:{label:string;value:number|string;sub:string})=>
-  <div className="card kpi"><span>{label}</span><b>{value}</b><small>{sub}</small></div>;
+function useCountUp(value:number|string){
+  const target=typeof value==='number'?value:Number(String(value).replace(/[^0-9]/g,''))||0;
+  const isRp=typeof value==='string'&&value.trim().startsWith('Rp');
+  const plain=typeof value==='string'&&!isRp&&!/^\d+$/.test(value.trim());
+  const [n,setN]=useState(0);
+  useEffect(()=>{ if(plain){setN(target);return;}
+    if(window.matchMedia('(prefers-reduced-motion: reduce)').matches){setN(target);return;}
+    let raf=0; const t0=performance.now(), dur=1100;
+    const tick=(t:number)=>{const k=Math.min(1,(t-t0)/dur); const e=1-Math.pow(1-k,4);
+      setN(Math.round(target*e)); if(k<1)raf=requestAnimationFrame(tick);};
+    raf=requestAnimationFrame(tick); return ()=>cancelAnimationFrame(raf);
+  },[target,plain]);
+  if(plain)return String(value);
+  return isRp?`Rp${n.toLocaleString('id-ID')}`:String(n);
+}
+const Kpi=({label,value,sub}:{label:string;value:number|string;sub:string})=>{
+  const shown=useCountUp(value);
+  return <div className="card kpi"><span>{label}</span><b>{shown}</b><small>{sub}</small></div>;};
 
 function Absensi({state,setState,user,say}:{state:State;setState:React.Dispatch<React.SetStateAction<State>>;user:Employee;say:(m:string)=>void}){
   const t=todayStr();
@@ -169,6 +200,7 @@ function Absensi({state,setState,user,say}:{state:State;setState:React.Dispatch<
   const [gpsMsg,setGpsMsg]=useState('GPS belum diambil');
   const [foto,setFoto]=useState<string>('');
   const [camOn,setCamOn]=useState(false);
+  const [success,setSuccess]=useState('');
   const videoRef=useRef<HTMLVideoElement|null>(null); const streamRef=useRef<MediaStream|null>(null);
   const shiftId=state.roster[`${user.id}|${t}`]||user.shift; const sh=shiftOf(shiftId);
   const ambilGps=()=>{ setGpsMsg('Mengambil lokasi…');
@@ -191,15 +223,23 @@ function Absensi({state,setState,user,say}:{state:State;setState:React.Dispatch<
     const rec:Attendance={id:`a-${user.id}-${t}`,empId:user.id,tanggal:t,shift:shiftId,masuk:jam,
       status:late?'Terlambat':'Hadir',lat:gps?.lat,lng:gps?.lng,jarak:gps?.jarak,foto:foto||undefined,lemburJam:0};
     setState(s=>({...s,attendance:[...s.attendance.filter(a=>a.id!==rec.id),rec]}));
+    setSuccess(`Check-in ${jam}`); setTimeout(()=>setSuccess(''),2600);
     say(late?`Check-in ${jam} — tercatat terlambat (toleransi ${sh.toleransi} menit).`:`Check-in berhasil pukul ${jam}.`); };
   const checkOut=()=>{ if(!mine)return; const jam=nowHM(); const [h,m]=sh.selesai.split(':').map(Number); const [nh,nm]=jam.split(':').map(Number);
     let lebih=(nh*60+nm)-(h*60+m); if(sh.overnight&&lebih<-720)lebih+=1440;
     const lembur=lebih>30?Math.round(lebih/30)/2:0;
     setState(s=>({...s,attendance:s.attendance.map(a=>a.id===mine.id?{...a,pulang:jam,lemburJam:lembur}:a)}));
+    setSuccess(`Check-out ${jam}`); setTimeout(()=>setSuccess(''),2600);
     say(lembur>0?`Check-out ${jam} — lembur ${lembur} jam tercatat.`:`Check-out berhasil pukul ${jam}.`); };
   const riwayat=state.attendance.filter(a=>a.empId===user.id).sort((a,b)=>b.tanggal.localeCompare(a.tanggal)).slice(0,14);
   return <section className="grid">
-    <div className="card wide absen-card"><div>
+    <div className="card wide absen-card">
+    {success&&<div className="success-pop" role="status">
+      <svg viewBox="0 0 52 52"><circle cx="26" cy="26" r="24"/><path d="M15 27l7 7 15-16"/></svg>
+      <b>{success}</b><span>Absensi tercatat</span>
+      {Array.from({length:12},(_,i)=><i key={i} className="confetti" style={{'--a':`${i*30}deg`} as React.CSSProperties}/>)}
+    </div>}
+    <div>
       <h3>Absensi hari ini — {fmtTanggal(t)}</h3>
       <p className="muted">Shift <b style={{color:sh.warna}}>{sh.nama}</b> · {sh.jam} · istirahat {sh.istirahat} · toleransi {sh.toleransi} menit{sh.overnight?' · overnight lintas hari':''}</p>
       <div className="absen-status">
