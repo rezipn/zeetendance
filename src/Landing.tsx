@@ -38,16 +38,77 @@ const FAQS = [
   {q:'Berapa biayanya kalau mau dibuatkan?', a:'Custom web app / sistem internal mulai dari Rp10 jutaan, disesuaikan modul dan timeline. Ceritakan kebutuhanmu lewat tombol WhatsApp di halaman ini.'},
 ];
 
+const NAV = [
+  {id:'overview', label:'Overview'},
+  {id:'fitur', label:'Fitur'},
+  {id:'payroll', label:'Payroll'},
+  {id:'faq', label:'FAQ'},
+] as const;
+
+function smoothScrollTo(el:HTMLElement){
+  const targetY = el.getBoundingClientRect().top + window.scrollY - 84;
+  if(window.matchMedia('(prefers-reduced-motion: reduce)').matches){ window.scrollTo(0,targetY); return; }
+  const startY = window.scrollY, dist = targetY - startY;
+  const dur = Math.min(1100, Math.max(550, Math.abs(dist)*0.45));
+  const t0 = performance.now();
+  const ease = (t:number)=> t<.5 ? 4*t*t*t : 1-Math.pow(-2*t+2,3)/2;
+  const step = (now:number)=>{
+    const p = Math.min(1,(now-t0)/dur);
+    window.scrollTo(0, startY + dist*ease(p));
+    if(p<1) requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+}
+
 export default function Landing({onDemo}:{onDemo:(role?:string)=>void}){
   const root = useReveal();
   const [tab,setTab] = useState<(typeof TABS)[number]['id']>('absensi');
   const [faq,setFaq] = useState(0);
+  const [navActive,setNavActive] = useState<string>('overview');
+  const menuRef = useRef<HTMLElement>(null);
+  const [pill,setPill] = useState({x:0,w:0,ready:false});
   const logo = `${import.meta.env.BASE_URL}logo.svg`;
+
+  useEffect(()=>{
+    const onScroll = ()=>{
+      const probe = window.scrollY + window.innerHeight*0.35;
+      let current = NAV[0].id as string;
+      NAV.forEach(n=>{
+        const el = document.getElementById(n.id);
+        if(el && el.getBoundingClientRect().top + window.scrollY <= probe) current = n.id;
+      });
+      setNavActive(current);
+    };
+    onScroll();
+    window.addEventListener('scroll',onScroll,{passive:true});
+    return ()=>window.removeEventListener('scroll',onScroll);
+  },[]);
+
+  useEffect(()=>{
+    const measure = ()=>{
+      const menu = menuRef.current; if(!menu) return;
+      const link = menu.querySelector<HTMLElement>(`a[data-nav="${navActive}"]`);
+      if(link) setPill({x:link.offsetLeft, w:link.offsetWidth, ready:true});
+    };
+    measure();
+    window.addEventListener('resize',measure);
+    return ()=>window.removeEventListener('resize',measure);
+  },[navActive]);
+
+  const goNav = (e:React.MouseEvent, id:string)=>{
+    e.preventDefault();
+    const el = document.getElementById(id);
+    if(el){ setNavActive(id); history.replaceState(null,'',`#${id}`); smoothScrollTo(el); }
+  };
+
   return <div className="lp" ref={root}>
     <header className="lp-nav">
-      <a className="lp-brand" href="#top"><img src={logo} alt="Zeetendance"/><b>ZEETENDANCE</b></a>
-      <nav className="lp-menu">
-        <a href="#overview">Overview</a><a href="#fitur">Fitur</a><a href="#payroll">Payroll</a><a href="#faq">FAQ</a>
+      <a className="lp-brand" href="#top" onClick={e=>goNav(e,'top')}><img src={logo} alt="Zeetendance"/><b>ZEETENDANCE</b></a>
+      <nav className="lp-menu" ref={menuRef}>
+        <span className="lp-menu-pill" aria-hidden="true"
+          style={{transform:`translateX(${pill.x}px)`, width:pill.w, opacity:pill.ready?1:0}}/>
+        {NAV.map(n=><a key={n.id} href={`#${n.id}`} data-nav={n.id}
+          className={navActive===n.id?'active':''} onClick={e=>goNav(e,n.id)}>{n.label}</a>)}
       </nav>
       <div className="lp-nav-cta">
         <button className="lp-btn ghost" onClick={()=>onDemo()}>Login</button>
@@ -63,7 +124,7 @@ export default function Landing({onDemo}:{onDemo:(role?:string)=>void}){
         secara real-time — tanpa rekap manual yang makan waktu HR.</p>
       <div className="lp-hero-cta lp-reveal">
         <button className="lp-btn primary big" onClick={()=>onDemo('hr')}>Coba Demo Gratis</button>
-        <a className="lp-btn ghost big" href="#fitur">Lihat Fitur</a>
+        <a className="lp-btn ghost big" href="#fitur" onClick={e=>goNav(e,'fitur')}>Lihat Fitur</a>
       </div>
       <small className="lp-price lp-reveal">Custom untuk perusahaanmu mulai dari Rp10 jutaan</small>
 
@@ -142,7 +203,7 @@ export default function Landing({onDemo}:{onDemo:(role?:string)=>void}){
         {TABS.map(t=><button key={t.id} role="tab" aria-selected={tab===t.id}
           className={tab===t.id?'active':''} onClick={()=>setTab(t.id)}>{t.label}</button>)}
       </div>
-      <div className="lp-dash lp-reveal" key={tab}>
+      <div className="lp-dash" key={tab}>
         <div className="lp-dash-top">
           <span className="lp-brand small"><img src={logo} alt=""/><b>ZEETENDANCE</b></span>
           <span className="lp-dash-menu">Overview&nbsp;&nbsp;Team&nbsp;&nbsp;Attendance&nbsp;&nbsp;Payroll&nbsp;&nbsp;Reports</span>
@@ -286,8 +347,8 @@ export default function Landing({onDemo}:{onDemo:(role?:string)=>void}){
           <h4>JAM KERJA</h4><p>Sen–Sab · 08:00–17:00 WIB</p></div>
       </div>
       <div className="lp-footer-links">
-        <div><h4>MODUL</h4><a href="#fitur">Absensi GPS + Selfie</a><a href="#fitur">Shift Kompleks</a><a href="#payroll">Payroll</a><a href="#fitur">Vacation Planner</a></div>
-        <div><h4>HR</h4><a href="#overview">Overview</a><a href="#payroll">Dashboard</a><a href="#faq">FAQ</a></div>
+        <div><h4>MODUL</h4><a href="#fitur" onClick={e=>goNav(e,'fitur')}>Absensi GPS + Selfie</a><a href="#fitur" onClick={e=>goNav(e,'fitur')}>Shift Kompleks</a><a href="#payroll" onClick={e=>goNav(e,'payroll')}>Payroll</a><a href="#fitur" onClick={e=>goNav(e,'fitur')}>Vacation Planner</a></div>
+        <div><h4>HR</h4><a href="#overview" onClick={e=>goNav(e,'overview')}>Overview</a><a href="#payroll" onClick={e=>goNav(e,'payroll')}>Dashboard</a><a href="#faq" onClick={e=>goNav(e,'faq')}>FAQ</a></div>
         <div><h4>PORTFOLIO</h4><a href="https://rezipn.github.io/porto-rezi-ms/" target="_blank" rel="noreferrer">Portfolio Rezi</a>
           <a href="https://rezipn.github.io/zeerp-showcase/" target="_blank" rel="noreferrer">zeerp Showcase</a></div>
         <div><h4>SOSIAL</h4><a href="https://www.linkedin.com/in/reziipn" target="_blank" rel="noreferrer">LinkedIn</a>
